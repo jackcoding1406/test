@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026년 12월 TODO LIST</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // 색상 조합
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            base: '#141414',
+            panel: '#222222',
+            raised: '#2e2e2e',
+            line: '#3a3a3a',
+            mint: '#c5f6ee',
+            lime: '#e5f0bd',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="min-h-screen bg-base text-neutral-100 antialiased">
+  <!-- 넓은 화면(lg 이상)에서는 화면 높이에 맞춰 스크롤 없이 표시 -->
+  <div class="mx-auto flex max-w-[1440px] flex-col gap-3 p-3 sm:p-4 lg:h-screen lg:min-h-[560px]">
+
+    <!-- 상단: 제목, 근무 필터 탭 -->
+    <header class="flex flex-wrap items-center justify-between gap-3 px-1">
+      <h1 class="text-2xl font-bold tracking-tight">2026년 12월</h1>
+      <div id="filterTabs" class="flex flex-wrap gap-1.5" role="group" aria-label="근무 유형별 보기"></div>
+    </header>
+
+    <!-- 저장 실패 안내 -->
+    <p id="storageWarning" role="alert" class="hidden rounded-2xl bg-red-950 px-4 py-3 text-sm text-red-200"></p>
+
+    <main class="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[200px_minmax(0,1fr)_160px] xl:grid-cols-[260px_minmax(0,1fr)_180px] lg:grid-rows-[minmax(0,1fr)]">
+
+      <!-- 왼쪽: 12월의 목표와 메모장 (높이를 절반씩) -->
+      <div class="flex min-h-0 flex-col gap-3">
+        <!-- 12월의 목표 -->
+        <section id="goalsCard" class="card flex min-h-0 flex-col lg:flex-1">
+          <label for="goals" class="card-title mb-3"><span class="card-icon">◎</span>12월의 목표</label>
+          <textarea id="goals" rows="4" placeholder="이번 달에 이루고 싶은 것을 적어보세요." class="field lg:min-h-0 lg:flex-1 lg:resize-none"></textarea>
+          <p class="mt-2 text-xs text-neutral-500">입력하면 자동으로 저장됩니다.</p>
+        </section>
+
+        <!-- 메모장 -->
+        <section id="notepadCard" class="card flex min-h-0 flex-col lg:flex-1">
+          <label for="notepad" class="card-title mb-3"><span class="card-icon">✎</span>메모장</label>
+          <textarea id="notepad" rows="4" placeholder="자유롭게 메모하세요." class="field lg:min-h-0 lg:flex-1 lg:resize-none"></textarea>
+          <p class="mt-2 text-xs text-neutral-500">입력하면 자동으로 저장됩니다.</p>
+        </section>
+      </div>
+
+      <!-- 가운데: 달력 -->
+      <section id="calendarCard" class="card flex min-h-0 min-w-0 flex-col !p-2 sm:!p-4">
+        <h2 class="card-title mb-2 px-1"><span class="card-icon">▤</span>달력</h2>
+        <div class="mb-2 grid grid-cols-7 text-center text-xs font-semibold text-neutral-400 sm:text-sm">
+          <span class="text-red-400">일</span>
+          <span>월</span>
+          <span>화</span>
+          <span>수</span>
+          <span>목</span>
+          <span>금</span>
+          <span class="text-blue-400">토</span>
+        </div>
+        <div id="calendar" class="grid grid-cols-7 gap-1 sm:gap-2 lg:min-h-0 lg:flex-1 lg:auto-rows-fr"></div>
+      </section>
+
+      <!-- 오른쪽: 근무 요약 -->
+      <section id="summaryCard" class="card flex min-h-0 flex-col lg:h-1/4 lg:min-h-[200px] lg:self-start lg:!p-3">
+        <h2 class="card-title mb-3"><span class="card-icon">◷</span>근무 요약</h2>
+        <dl id="summary" class="grid grid-cols-2 gap-3 md:grid-cols-4 lg:min-h-0 lg:flex-1 lg:grid-cols-1 lg:grid-rows-4 lg:gap-1"></dl>
+      </section>
+    </main>
+  </div>
+
+  <!-- 일자 상세 모달 -->
+  <dialog id="dayModal" aria-labelledby="modalTitle"
+    class="w-[calc(100%-2rem)] max-w-md rounded-3xl border border-line bg-panel p-0 text-neutral-100 shadow-2xl">
+    <div class="p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-lg font-bold"></h2>
+        <button type="button" id="closeButton" aria-label="닫기"
+          class="h-9 w-9 rounded-full bg-raised text-neutral-300 hover:text-white">✕</button>
+      </div>
+
+      <p class="mb-2 text-sm font-semibold text-neutral-400">근무 유형</p>
+      <div id="shiftButtons" class="mb-4 grid grid-cols-4 gap-2"></div>
+
+      <label for="memo" class="mb-2 block text-sm font-semibold text-neutral-400">메모</label>
+      <textarea id="memo" rows="7" placeholder="이 날의 할 일을 적어보세요." class="field"></textarea>
+
+      <div class="mt-4 flex items-center justify-between">
+        <button type="button" id="deleteButton"
+          class="rounded-full px-4 py-2 text-sm font-semibold text-red-400 hover:bg-raised">삭제</button>
+        <button type="button" id="saveButton"
+          class="rounded-full bg-mint px-7 py-2 text-sm font-semibold text-neutral-900 hover:brightness-95">저장</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
